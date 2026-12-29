@@ -6,6 +6,8 @@ Everything disappears while you're using an app.
 
 ![The whole info screen](images/info-screen.png)
 
+On the info screen, scores fill the middle. "On this day", the world clocks and internet status sit along the bottom.
+
 | Widget | Where | Updates | Source |
 |---|---|---|---|
 | [News](#news) | Top row | Every hour | BBC News, or any RSS feed |
@@ -83,9 +85,9 @@ Gold means it's daytime there, and blue means night. The day appears when it's d
 
 ## Internet status
 
-![Good, 15 ms, with a graph of recent checks](images/internet.png)
+![Good, with the response time and a graph of recent checks](images/internet.png)
 
-How quickly your connection responds, which matters for video calls and games. It isn't a download speed test. The graph covers the last 10 minutes.
+How quickly your connection responds, which matters for video calls and games. It isn't a download speed test. The graph covers the last 10 minutes, and gray dots are checks still to come.
 
 | Color | Meaning |
 |---|---|

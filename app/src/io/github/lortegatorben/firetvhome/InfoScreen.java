@@ -564,26 +564,29 @@ final class InfoScreen {
     private static final Style SOCCER = new Style(362, 52, 72, 18, 27, 192, 236, 258, 112);
 
     private final class InfoView extends View {
-        private static final int TITLE = 64;
+        private static final int TITLE = 56;
         private static final int GAMES = 432;
         private static final int LEAGUE = 38;
         private static final int SHELF_GAP = 34;
-        private static final int BETWEEN = 80;
-        private static final int FACT_WIDTH = 1200;
-        // Room for three lines, so the scores don't jump when the event's length changes.
-        private static final int FACT = TITLE + 60 + 3 * 46;
+        private static final int BETWEEN = 110;
 
-        // The corners beside "On this day", level with its title.
-        private static final int CORNER_TOP = 602;
-        private static final int LEFT_CORNER = 112;
-        private static final int RIGHT_CORNER = 1808;
-        private static final int CORNER_WIDTH = 210;
+        // Along the bottom: "On this day", then the clocks, then the internet, each centered in its own column.
+        private static final int BOTTOM = 268;
+        private static final int FACT_X = 562;
+        private static final int FACT_WIDTH = 900;
+        private static final int CLOCKS_X = 1305;
+        private static final int INTERNET_X = 1703;
+        private static final int INTERNET_WIDTH = 210;
+        private static final int FIRST_ROW = 74;
+        private static final int ROW = 46;
+        private static final int SLOW_MS = 150;
 
         private final String[] clocks = getResources().getStringArray(R.array.clocks);
         private final int bright = Color.rgb(235, 235, 235);
         private final int normal = Color.rgb(180, 180, 180);
         private final int dim = Color.rgb(125, 125, 125);
         private final int live = Color.rgb(255, 193, 7);
+        private final int bad = Color.rgb(255, 80, 80);
         private final Typeface regular = Typeface.create("sans-serif", Typeface.NORMAL);
         private final Typeface medium = Typeface.create("sans-serif-medium", Typeface.NORMAL);
         private final Typeface light = Typeface.create("sans-serif-light", Typeface.NORMAL);
@@ -603,27 +606,25 @@ final class InfoScreen {
             int[] move = SHIFTS[shifts % SHIFTS.length];
             canvas.translate(move[0], move[1]);
 
-            drawClocks(canvas);
-            drawConnection(canvas);
             Scores.Page shown = page();
-            Fact event = factsCurrent() ? facts.get(fact % facts.size()) : null;
             int scores = shown == null ? 0 : TITLE + GAMES;
-            int total = scores + (event == null ? 0 : FACT) + (shown != null && event != null ? BETWEEN : 0);
-            float y = (HEIGHT - total) / 2f - 10;
+            float y = (HEIGHT - BOTTOM - (shown == null ? 0 : scores + BETWEEN)) / 2f - 10;
             if (shown != null) {
                 int saved = layer(canvas, y - 20, y + scores + 20, pageFader.alpha);
                 drawPage(canvas, shown, y);
                 canvas.restoreToCount(saved);
-                drawDots(canvas, y + scores + 38);
+                drawDots(canvas, y + scores + 30);
                 y += scores + BETWEEN;
             }
-            if (event != null) {
+            if (factsCurrent()) {
                 String day = new SimpleDateFormat("MMMM d", Locale.US).format(new Date()).toUpperCase(Locale.US);
-                center(canvas, "ON THIS DAY  \u00B7  " + day + "  \u00B7  WIKIPEDIA", WIDTH / 2f, y, 24, medium, dim, 0.12f);
-                int saved = layer(canvas, y + 40, y + FACT + 40, factFader.alpha);
-                drawFact(canvas, event, y + TITLE - 14);
+                center(canvas, "ON THIS DAY  \u00B7  " + day + "  \u00B7  WIKIPEDIA", FACT_X, y, 20, medium, dim, 0.12f);
+                int saved = layer(canvas, y + 30, y + BOTTOM + 30, factFader.alpha);
+                drawFact(canvas, facts.get(fact % facts.size()), y + 42);
                 canvas.restoreToCount(saved);
             }
+            drawClocks(canvas, y);
+            drawConnection(canvas, y);
         }
 
         private int layer(Canvas canvas, float top, float bottom, float alpha) {
@@ -725,77 +726,81 @@ final class InfoScreen {
         }
 
         /** Gold while it's day there, blue at night. The day is only named when it isn't the same as here. */
-        private void drawClocks(Canvas canvas) {
-            corner(canvas, "WORLD CLOCKS", LEFT_CORNER, Paint.Align.LEFT);
+        private void drawClocks(Canvas canvas, float top) {
+            center(canvas, "WORLD CLOCKS", CLOCKS_X, top, 20, medium, dim, 0.12f);
             Date now = new Date();
-            SimpleDateFormat day = new SimpleDateFormat("EEE", Locale.US);
-            String here = day.format(now);
-            float y = CORNER_TOP + 66;
+            String here = new SimpleDateFormat("EEE", Locale.US).format(now);
+            set(26, regular, dim, 0);
+            float names = 0;
+            for (String clock : clocks) {
+                names = Math.max(names, Math.min(165, paint.measureText(clock.split("\\|")[0])));
+            }
+            float left = CLOCKS_X - (names + 158) / 2;
+            float right = left + names + 158;
+            float y = top + FIRST_ROW;
             for (String clock : clocks) {
                 String[] parts = clock.split("\\|");
                 TimeZone zone = TimeZone.getTimeZone(parts[1]);
                 SimpleDateFormat time = new SimpleDateFormat("h:mm a", Locale.US);
+                SimpleDateFormat day = new SimpleDateFormat("EEE", Locale.US);
                 time.setTimeZone(zone);
                 day.setTimeZone(zone);
-                Calendar there = Calendar.getInstance(zone);
-                int hour = there.get(Calendar.HOUR_OF_DAY);
-                String name = parts[0] + (day.format(now).equals(here) ? "" : "  \u00B7  " + day.format(now));
-                text(canvas, name, LEFT_CORNER, y, 19, regular, dim, CORNER_WIDTH + 30);
-                text(canvas, time.format(now), LEFT_CORNER, y + 27, 29, regular,
-                        hour >= 7 && hour < 19 ? Color.rgb(255, 214, 120) : Color.rgb(140, 170, 235), CORNER_WIDTH);
-                y += 66;
+                int hour = Calendar.getInstance(zone).get(Calendar.HOUR_OF_DAY);
+                text(canvas, parts[0], left, y, 26, regular, normal, 165);
+                set(30, regular, hour >= 7 && hour < 19 ? Color.rgb(255, 214, 120) : Color.rgb(140, 170, 235), 0);
+                paint.setTextAlign(Paint.Align.RIGHT);
+                canvas.drawText(time.format(now), right, baseline(y), paint);
+                if (!day.format(now).equals(here)) {
+                    text(canvas, day.format(now), right + 14, y, 22, regular, dim, 60);
+                }
+                y += ROW;
             }
         }
 
-        private void drawConnection(Canvas canvas) {
-            corner(canvas, "INTERNET", RIGHT_CORNER, Paint.Align.RIGHT);
+        private void drawConnection(Canvas canvas, float top) {
+            center(canvas, "INTERNET", INTERNET_X, top, 20, medium, dim, 0.12f);
             boolean offline = connection.offline();
             int latency = connection.latency();
-            int color = !connection.known() ? dim : offline ? Color.rgb(255, 80, 80) : quality(latency);
-            String status = !connection.known() ? "Checking" : offline ? "Offline"
-                    : latency < 60 ? "Good" : latency < 150 ? "Fair" : "Slow";
-            set(19, medium, color, 0);
-            paint.setTextAlign(Paint.Align.RIGHT);
-            float y = CORNER_TOP + 66;
-            canvas.drawText(status, RIGHT_CORNER, baseline(y), paint);
-            float dot = RIGHT_CORNER - paint.measureText(status) - 16;
+            boolean measured = latency != Connection.FAILED;
+            int color = offline ? bad : measured ? quality(latency) : dim;
+            String status = offline ? "Offline" : !measured ? "Checking"
+                    : latency < 60 ? "Good" : latency < SLOW_MS ? "Fair" : "Slow";
+            float y = top + FIRST_ROW;
+            set(26, medium, color, 0);
+            float left = INTERNET_X - (32 + paint.measureText(status)) / 2;
             shapes.setColor(Palette.alpha(color, 0.25f));
-            canvas.drawCircle(dot, y, 10, shapes);
+            canvas.drawCircle(left + 10, y, 10, shapes);
             shapes.setColor(color);
-            canvas.drawCircle(dot, y, 5, shapes);
-
-            set(44, light, color, 0);
-            paint.setTextAlign(Paint.Align.RIGHT);
-            canvas.drawText(offline || latency == Connection.FAILED ? "\u2013" : latency + " ms", RIGHT_CORNER, baseline(y + 44), paint);
-            drawHistory(canvas, y + 84, y + 144);
+            canvas.drawCircle(left + 10, y, 5, shapes);
+            text(canvas, status, left + 32, y, 26, medium, color, INTERNET_WIDTH);
+            set(24, regular, normal, 0);
+            paint.setTextAlign(Paint.Align.CENTER);
+            canvas.drawText(offline ? "No response" : measured ? latency + " ms response" : "", INTERNET_X,
+                    baseline(y + ROW), paint);
+            drawHistory(canvas, y + 2 * ROW - 22, y + 2 * ROW + 12);
         }
 
-        /** A bar for each check, newest on the right. Failed checks are full height in red. */
+        /** A bar for each check, newest on the right. Failed checks are full height in red, and checks still to come are gray. */
         private void drawHistory(Canvas canvas, float top, float bottom) {
             List<Integer> history = connection.history();
-            float step = CORNER_WIDTH / (float) Connection.HISTORY;
+            float step = INTERNET_WIDTH / (float) Connection.HISTORY;
             int most = 100;
             for (int ms : history) {
                 most = Math.max(most, Math.min(ms, 400));
             }
-            for (int i = 0; i < history.size(); i++) {
-                int ms = history.get(history.size() - 1 - i);
+            for (int i = 0; i < Connection.HISTORY; i++) {
+                boolean empty = i >= history.size();
+                int ms = empty ? 0 : history.get(history.size() - 1 - i);
                 boolean failed = ms == Connection.FAILED;
                 float height = failed ? bottom - top : Math.max(3, (bottom - top) * Math.min(ms, most) / most);
-                float right = RIGHT_CORNER - i * step;
-                shapes.setColor(Palette.alpha(failed ? Color.rgb(255, 80, 80) : quality(ms), 0.65f));
+                float right = INTERNET_X + INTERNET_WIDTH / 2f - i * step;
+                shapes.setColor(empty ? Color.rgb(60, 60, 60) : Palette.alpha(failed ? bad : quality(ms), 0.65f));
                 canvas.drawRoundRect(right - step + 1.6f, bottom - height, right, bottom, 1.5f, 1.5f, shapes);
             }
         }
 
         private int quality(int ms) {
-            return ms < 60 ? Color.rgb(90, 220, 140) : ms < 150 ? Color.rgb(255, 205, 80) : Color.rgb(255, 140, 60);
-        }
-
-        private void corner(Canvas canvas, String title, float x, Paint.Align align) {
-            set(18, medium, dim, 0.12f);
-            paint.setTextAlign(align);
-            canvas.drawText(title, x, CORNER_TOP + 5 - paint.ascent(), paint);
+            return ms < 60 ? Color.rgb(90, 220, 140) : ms < SLOW_MS ? Color.rgb(255, 205, 80) : Color.rgb(255, 140, 60);
         }
 
         private void drawDots(Canvas canvas, float y) {
@@ -810,22 +815,22 @@ final class InfoScreen {
             if (laidOut != event) {
                 laidOut = event;
                 TextPaint body = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-                body.setTextSize(34);
+                body.setTextSize(30);
                 body.setColor(Color.rgb(212, 212, 212));
                 body.setTypeface(regular);
                 factLayout = StaticLayout.Builder.obtain(event.text, 0, event.text.length(), body, FACT_WIDTH)
                         .setAlignment(Layout.Alignment.ALIGN_CENTER)
-                        .setLineSpacing(6, 1)
-                        .setMaxLines(3)
+                        .setLineSpacing(5, 1)
+                        .setMaxLines(4)
                         .setEllipsize(TextUtils.TruncateAt.END)
                         .build();
             }
             int color = Palette.century(event.year);
             paint.setShadowLayer(22, 0, 0, Palette.alpha(color, 0.5f));
-            center(canvas, event.year < 0 ? -event.year + " BC" : String.valueOf(event.year), WIDTH / 2f, y, 52, light, color, 0);
+            center(canvas, event.year < 0 ? -event.year + " BC" : String.valueOf(event.year), FACT_X, y, 48, light, color, 0);
             paint.clearShadowLayer();
             canvas.save();
-            canvas.translate((WIDTH - FACT_WIDTH) / 2f, y + 74);
+            canvas.translate(FACT_X - FACT_WIDTH / 2f, y + 66);
             factLayout.draw(canvas);
             canvas.restore();
         }
