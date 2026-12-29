@@ -1,0 +1,14 @@
+# Personal settings
+config.json
+app/res/values/config.xml
+backup/
+
+# Signing keys must never be published
+*.keystore
+*.jks
+
+# Downloaded tools and build output
+.tools/
+dist/
+*.apk
+*.idsig

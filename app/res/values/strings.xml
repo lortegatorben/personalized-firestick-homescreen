@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Personal settings are not here: scripts/build.ps1 writes them to config.xml from config.json. -->
+    <string name="app_name">Fire TV Home Widgets</string>
+    <string name="service_description">Shows widgets on the Projectivy home screen, and returns there if the Home button gets stuck on the Amazon home screen. It only sees which window is open and, on the home screen, when the selection moves. A button press clears the info screen, so it notices presses while that is showing. It cannot read what is on the screen.</string>
+    <string name="on_this_day_feed" translatable="false">https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/selected/</string>
+    <string-array name="latency_hosts" translatable="false">
+        <item>1.1.1.1</item>
+        <item>8.8.8.8</item>
+    </string-array>
+</resources>

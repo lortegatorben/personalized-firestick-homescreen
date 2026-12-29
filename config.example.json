@@ -1,0 +1,16 @@
+{
+  "fireTvIp": "192.168.1.100",
+  "city": "New York, New York",
+  "temperatureUnit": "fahrenheit",
+  "stocks": ["AAPL", "MSFT"],
+  "clocks": [
+    { "name": "Los Angeles", "timeZone": "America/Los_Angeles" },
+    { "name": "London", "timeZone": "Europe/London" },
+    { "name": "Tokyo", "timeZone": "Asia/Tokyo" }
+  ],
+  "news": {
+    "label": "BBC NEWS",
+    "feed": "https://feeds.bbci.co.uk/news/world/rss.xml"
+  },
+  "sleepAfterHours": 2
+}
