@@ -47,44 +47,26 @@ The [step-by-step guide](docs/setup.md) covers each step in detail, including st
 ## How it works
 
 ```mermaid
-flowchart LR
-    subgraph PC["Your Windows PC"]
-        config["config.json<br/>your city, stocks, clocks"]
-        scripts["scripts/setup.ps1<br/>download, build, install"]
-        config --> scripts
+flowchart TB
+    subgraph PC["Your Windows PC (only for setup)"]
+        config["config.json<br/>your city, stocks, clocks"] --> setup["setup.ps1<br/>download, build, install"]
     end
 
     subgraph TV["Fire TV Stick"]
-        launcher["Projectivy Launcher<br/>home screen and apps"]
-        redirect["Home Redirect (optional)<br/>faster Home button"]
-        subgraph app["Fire TV Home Widgets (this project)"]
-            service["OverlayService<br/>knows when the home screen is open"]
-            top["Top row<br/>news, stocks, weather"]
-            info["Info screen<br/>scores, clocks, history, internet"]
-            service --> top
-            service -->|"30 quiet seconds"| info
-        end
-        launcher -->|"window opened, selection moved"| service
-        redirect -->|"opens"| launcher
+        redirect["Home Redirect, optional<br/>faster Home button"] -->|"opens"| launcher["Projectivy Launcher<br/>your apps"]
+        launcher -->|"home screen is open"| service["Widgets app<br/>decides what shows"]
+        service --> top["Top row<br/>news, stocks, weather"]
+        service -->|"after 30 quiet seconds"| info["Info screen<br/>scores, history, clocks, internet"]
     end
 
     subgraph web["Free public data, no accounts"]
-        bbc["BBC News"]
-        yahoo["Yahoo Finance"]
-        meteo["Open-Meteo"]
-        espn["ESPN"]
-        wiki["Wikipedia"]
-        ping["Cloudflare, Google<br/>response time only"]
+        live["BBC News, Yahoo Finance,<br/>Open-Meteo"]
+        more["ESPN, Wikipedia,<br/>Cloudflare or Google"]
     end
 
-    scripts -->|"ADB over Wi-Fi"| app
-    scripts -->|"ADB over Wi-Fi"| launcher
-    bbc --> top
-    yahoo --> top
-    meteo --> top
-    espn --> info
-    wiki --> info
-    ping --> info
+    setup ==>|"installs over Wi-Fi"| TV
+    live --> top
+    more --> info
 ```
 
 The Fire TV fetches everything itself, so your PC can be off after setup. Read more in [Architecture](docs/architecture.md).
